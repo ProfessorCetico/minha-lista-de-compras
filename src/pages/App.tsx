@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { QRCodeSVG } from 'qrcode.react';
 import { useShopping } from '../hooks/useShopping';
 import { ProductForm } from '../components/ProductForm';
 import { UpdateNotice } from '../components/UpdateNotice';
@@ -7,9 +9,11 @@ import { AppHeader } from '../components/AppHeader';
 import { ProductCard } from '../components/ProductCard';
 import { categories, type Product, type ShoppingList } from '../types';
 import { formatMoney, total } from '../utils/money';
+import { BRAND_NAME, BRAND_PROMOTION } from '../config/branding';
+import { LICENSE_MODE, LICENSE_NOTICE } from '../config/license';
 
 export default function App() {
-  const { store, setStore, saveError, user, cloudStatus, signIn, signOutCloud } = useShopping();
+  const { store, setStore, saveError, account, cloudStatus, syncError, googleDriveConfigured, signIn, signOutCloud, syncNow } = useShopping();
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [filter, setFilter] = useState<'todos' | 'pendentes' | 'comprados'>('todos');
@@ -17,6 +21,8 @@ export default function App() {
   const active = store.lists.find(list => list.id === store.activeId) ?? store.lists[0];
   const bought = active.products.filter(product => product.bought).length;
   const sum = total(active.products);
+  const siteUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
+  const canSyncGoogle = googleDriveConfigured && !Capacitor.isNativePlatform();
   const visible = useMemo(() =>
     active.products.filter(product =>
       (filter === 'todos' || (filter === 'comprados' ? product.bought : !product.bought)) &&
@@ -77,13 +83,36 @@ export default function App() {
 
       <section className="card account-card" aria-label="Conta e sincronizacao">
         <div>
-          <p className="account-title">Conta e sincronização</p>
-          <p className="account-status">{user ? `${user.email ?? 'Conta Google'} - ${cloudStatus}` : `Dados locais - ${cloudStatus}`}</p>
+          <p className="account-title">Dados e sincronização</p>
+          <p className="account-status">{account
+            ? `${account.email} · ${cloudStatus === 'sincronizado' ? 'sincronizado' : cloudStatus}`
+            : canSyncGoogle ? 'Histórico salvo neste aparelho; Google Drive disponível' : 'Histórico salvo neste aparelho'}</p>
+          <p className="license-status" data-license-mode={LICENSE_MODE}>{LICENSE_NOTICE}</p>
         </div>
-        {user
-          ? <button className="secondary" onClick={() => void signOutCloud()}>Sair</button>
-          : <button className="secondary account-button" onClick={() => void signIn().catch(error => alert(error instanceof Error ? error.message : 'Não foi possível entrar'))}>Entrar com Google</button>}
+        {account
+          ? <div className="account-actions">
+              <button className="secondary" disabled={cloudStatus === 'sincronizando'} onClick={() => void syncNow()}>Sincronizar agora</button>
+              <button className="secondary" onClick={signOutCloud}>Desconectar</button>
+            </div>
+          : <button className="secondary account-button" disabled={!canSyncGoogle || cloudStatus === 'conectando'}
+              title={canSyncGoogle ? 'Conectar sua conta Google Drive' : 'Configure o Google Drive e use a versão web/PWA para sincronizar'}
+              onClick={() => void signIn().catch(error => alert(error instanceof Error ? error.message : 'Não foi possível entrar'))}>
+              {cloudStatus === 'conectando' ? 'Conectando...' : 'Conectar Google'}
+            </button>}
       </section>
+
+      {syncError && <p className="save-error" role="alert">{syncError}</p>}
+      {!canSyncGoogle && <p className="account-hint">{Capacitor.isNativePlatform()
+        ? 'No APK, o histórico fica salvo localmente. Para sincronizar, abra o MiauList no Chrome ou instale a PWA pelo navegador.'
+        : 'O backup Google Drive será habilitado após configurar o OAuth do Google. O histórico local continua disponível.'}</p>}
+
+      {!Capacitor.isNativePlatform() && <details className="qr-pairing">
+        <summary>Abrir o MiauList em outro aparelho</summary>
+        <div className="qr-content">
+          <QRCodeSVG value={siteUrl} size={176} level="M" />
+          <p>Leia este QR para abrir o site. Ele contém apenas o endereço do MiauList; entre com sua conta Google no outro aparelho para acessar seu backup privado.</p>
+        </div>
+      </details>}
 
       {saveError && <p className="save-error" role="alert">Não foi possível salvar os dados neste dispositivo.</p>}
 
@@ -159,7 +188,12 @@ export default function App() {
           Limpar produtos comprados
         </button>}
 
-      <p className="footer-note">{user ? 'Suas listas são sincronizadas com sua conta Google.' : 'Entre com Google para sincronizar suas listas entre aparelhos.'}</p>
+      <details className="about-card">
+        <summary>Conheça o {BRAND_NAME}</summary>
+        <p>{BRAND_PROMOTION}</p>
+      </details>
+
+      <p className="footer-note">{account ? 'Suas listas ficam neste aparelho e no espaço privado do Google Drive.' : 'Suas listas ficam salvas neste aparelho, mesmo offline.'}</p>
       <UpdateNotice />
     </main>
   );

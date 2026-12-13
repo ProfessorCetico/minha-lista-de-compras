@@ -1,4 +1,4 @@
-# Minha Lista de Compras
+# MiauList
 
 PWA de lista de compras, com React + TypeScript + Vite + Tailwind CSS, armazenamento local e funcionamento offline depois do primeiro carregamento online.
 
@@ -20,16 +20,25 @@ npm run preview
 ```
 Publique o conteúdo de `dist/` em hospedagem estática HTTPS, com redirecionamento de rotas para `index.html` se necessário. No Android, abra o endereço HTTPS no Chrome e use o menu **Instalar app** ou **Adicionar à tela inicial** (conforme navegador). O navegador decide a disponibilidade da instalação. Para testar offline, abra a versão publicada uma vez conectado, depois desative a conexão e reabra.
 
-## Sincronização com Supabase
+## Dados locais e sincronização Google Drive
 
-1. Crie um projeto gratuito em https://supabase.com.
-2. Em **SQL Editor**, execute `supabase/schema.sql`.
-3. Em **Authentication > Providers**, habilite Google e configure o OAuth no Google Cloud.
-4. Em **Authentication > URL Configuration**, adicione a URL do GitHub Pages e o endereço `http://localhost:5173`.
-5. Copie `.env.example` para `.env` e informe a URL e a chave pública `anon` do Supabase.
-6. Configure os secrets `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no repositório GitHub.
+As listas continuam sendo salvas no armazenamento local do navegador e funcionam offline. Ao conectar uma conta Google, o aplicativo também salva uma cópia JSON na pasta privada `appDataFolder` do Google Drive, acessível somente ao MiauList. O QR code contém apenas o endereço público do site; não inclui os dados nem um link público de arquivo. Ao abrir o site em outro aparelho e conectar a mesma conta, o app carrega e sincroniza o backup.
 
-Nunca coloque `service_role`, senha do banco ou qualquer segredo no aplicativo web ou Android.
+A sincronização Google está disponível no site e na PWA instalada pelo Chrome. Por enquanto, o APK Capacitor mantém os dados localmente e offline; o login Google foi desabilitado nele porque o Google pode bloquear OAuth dentro de WebViews. O QR é mostrado nas versões web/PWA e serve para abrir o site no outro dispositivo.
+
+Para habilitar o Google Drive:
+
+1. No Google Cloud Console, crie um projeto e habilite a **Google Drive API**.
+2. Configure a tela de consentimento OAuth e crie um **OAuth Client ID do tipo Web application**.
+3. Adicione `https://professorcetico.github.io` e `http://localhost:5173` como origens JavaScript autorizadas.
+4. Copie `.env.example` para `.env` e informe `VITE_GOOGLE_CLIENT_ID`.
+5. Configure o secret `VITE_GOOGLE_CLIENT_ID` no repositório GitHub para os builds.
+
+Sem esse Client ID, o histórico continua local e funcional; a sincronização Google permanece desativada. O app não envia dados para um banco de terceiros; a sincronização usa somente o Drive privado após autorização. O token Google fica apenas na memória durante a sessão. Se duas versões alterarem a mesma lista, o app pergunta qual manter; listas diferentes são combinadas.
+
+## Licença provisória
+
+Enquanto o modelo comercial é definido, todos os recursos ficam liberados localmente. Não há chave de licença, validação externa nem bloqueio no modo provisório. Esse modo é apenas temporário e não constitui controle de licença adequado para comercialização.
 
 ## Publicação web
 
@@ -37,7 +46,7 @@ O workflow `.github/workflows/deploy.yml` publica o projeto no GitHub Pages a ca
 
 ## Instalador Android
 
-O projeto nativo fica em `android/`. O workflow `.github/workflows/android.yml` gera um APK de teste a cada push na branch `main`. Baixe-o em **Actions > Build Android APK > minha-lista-debug-apk**.
+O projeto nativo fica em `android/`. O workflow `.github/workflows/android.yml` gera um APK de teste a cada push na branch `main`. Baixe-o em **Actions > Build Android APK > miaulist-debug-apk**.
 
 Para gerar localmente no Windows:
 ```bash
@@ -46,9 +55,10 @@ npm run android:apk
 ```
 
 ## Limites e próximos passos
-- Os dados ficam apenas no navegador/dispositivo. Limpar dados do navegador pode apagá-los.
-- Sem o projeto Supabase configurado, os dados ficam apenas no navegador/dispositivo.
-- Com o Supabase configurado, o Google permite sincronizar as listas entre web e Android.
+- Os dados locais permanecem no navegador/dispositivo; limpar os dados do navegador pode apagá-los. A cópia do Google Drive é opcional.
+- O token de acesso é mantido em memória; após recarregar ou fechar, conecte novamente para retomar a sincronização.
+- O QR code abre o site e não carrega a lista. A leitura do Drive acontece somente após o usuário autorizar a conta Google.
+- A licença atual libera tudo localmente e não valida compras.
 - A imagem oficial `icone.png` foi usada como mascote, ícone PWA, launcher Android e splash Android.
 - Produtos podem receber uma foto opcional, comprimida localmente antes do armazenamento.
 - O preço informado é por unidade selecionada; valores são armazenados em centavos e subtotais com quantidade fracionária são arredondados ao centavo.
