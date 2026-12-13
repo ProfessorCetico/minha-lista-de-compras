@@ -1,5 +1,166 @@
-import {useMemo,useState} from 'react';import {ShoppingBasket,Plus,Trash2,Pencil,Search,CheckCircle2} from 'lucide-react';import {useShopping} from '../hooks/useShopping';import {ProductForm} from '../components/ProductForm';import {UpdateNotice} from '../components/UpdateNotice';import {categories,type Product,type ShoppingList} from '../types';import {formatMoney,total,subtotal} from '../utils/money';
-export default function App(){const {store,setStore,saveError,user,cloudStatus,signIn,signOutCloud}=useShopping();const [editing,setEditing]=useState<Product|null>(null);const [formOpen,setFormOpen]=useState(false);const [filter,setFilter]=useState<'todos'|'pendentes'|'comprados'>('todos');const [query,setQuery]=useState('');const active=store.lists.find(l=>l.id===store.activeId)||store.lists[0];const bought=active.products.filter(p=>p.bought).length;const sum=total(active.products);const visible=useMemo(()=>active.products.filter(p=>(filter==='todos'||(filter==='comprados'?p.bought:!p.bought))&&p.name.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))),[active,filter,query]);function updateList(fn:(list:ShoppingList)=>ShoppingList){setStore(prev=>({...prev,lists:prev.lists.map(l=>l.id===prev.activeId?fn(l):l)}))}function save(p:Product){updateList(l=>({...l,products:l.products.some(x=>x.id===p.id)?l.products.map(x=>x.id===p.id?p:x):[...l.products,p]}));setFormOpen(false);setEditing(null)}function addList(){const name=prompt('Nome da nova lista:')?.trim();if(!name)return;const id=crypto.randomUUID();setStore(s=>({...s,activeId:id,lists:[...s.lists,{id,name:name.slice(0,80),products:[]}]}))}function rename(){const name=prompt('Novo nome da lista:',active.name)?.trim();if(name)updateList(l=>({...l,name:name.slice(0,80)}))}function removeList(){if(store.lists.length===1){alert('Mantenha pelo menos uma lista.');return}if(confirm(`Excluir a lista "${active.name}" e seus produtos?`))setStore(s=>({...s,activeId:s.lists.find(l=>l.id!==s.activeId)!.id,lists:s.lists.filter(l=>l.id!==s.activeId)}))}return <div className="mx-auto min-h-screen max-w-3xl px-4 pb-28 pt-5 sm:px-7"><header className="mb-5 flex items-center gap-3"><div className="rounded-2xl bg-emerald-700 p-3 text-white"><ShoppingBasket size={28}/></div><div><p className="text-sm font-semibold text-emerald-800">Organize com carinho</p><h1 className="text-2xl font-black tracking-tight">Minha Lista de Compras</h1></div></header><section className="card mb-4 flex flex-wrap items-center justify-between gap-3" aria-label="Sincronizacao">
-<div><p className="text-sm font-bold">Conta e sincronizacao</p><p className="text-xs text-slate-600">{user?`${user.email || 'Conta Google'} - ${cloudStatus}`:'Dados locais - '+cloudStatus}</p></div>
-{user?<button className="secondary" onClick={()=>void signOutCloud()}>Sair</button>:<button className="primary" onClick={()=>void signIn().catch(error=>alert(error instanceof Error?error.message:'Nao foi possivel entrar'))}>Entrar com Google</button>}
-</section>{saveError&&<p className="mb-3 rounded-xl bg-red-100 p-3 text-red-800" role="alert">Não foi possível salvar os dados neste dispositivo. Libere espaço ou verifique as configurações do navegador.</p>}<section className="card mb-4"><div className="flex flex-wrap items-end gap-2"><label className="field min-w-40 flex-1">Lista atual<select value={active.id} onChange={e=>setStore(s=>({...s,activeId:e.target.value}))}>{store.lists.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label><button className="secondary" onClick={addList} aria-label="Criar lista">+ Lista</button><button className="secondary" onClick={rename}>Renomear</button><button className="secondary danger" onClick={removeList} aria-label="Excluir lista"><Trash2 size={18}/></button></div></section><section className="mb-4 rounded-3xl bg-emerald-800 p-5 text-white shadow-lg"><p className="text-sm opacity-90">Total previsto</p><strong className="mt-1 block text-4xl">{formatMoney(sum)}</strong><div className="mt-5 flex justify-between text-sm"><span>{bought} comprados</span><span>{active.products.length-bought} pendentes</span></div><div className="mt-2 h-3 overflow-hidden rounded-full bg-white/30"><div className="h-full rounded-full bg-lime-300 transition-all" style={{width:`${active.products.length?100*bought/active.products.length:0}%`}}/></div></section>{formOpen?<div className="mb-4"><ProductForm initial={editing||undefined} onSave={save} onCancel={()=>{setFormOpen(false);setEditing(null)}}/></div>:<button className="primary mb-4 flex w-full items-center justify-center gap-2 py-4 text-lg" onClick={()=>{setEditing(null);setFormOpen(true)}}><Plus/> Adicionar produto</button>}<section className="card mb-4"><label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3"><Search size={20} className="text-slate-500"/><input className="w-full border-0 bg-transparent py-3 outline-none" placeholder="Pesquisar produto" aria-label="Pesquisar produto" value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="mt-3 flex flex-wrap gap-2">{(['todos','pendentes','comprados'] as const).map(f=><button key={f} className={filter===f?'primary':'secondary'} onClick={()=>setFilter(f)}>{f[0].toUpperCase()+f.slice(1)}</button>)}</div></section>{visible.length===0?<div className="card text-center text-slate-600"><CheckCircle2 className="mx-auto mb-2 text-emerald-600"/>Nenhum produto encontrado. Que tal adicionar um?</div>:categories.map(category=>{const items=visible.filter(p=>p.category===category);return items.length?<section className="mb-5" key={category}><h2 className="mb-2 text-lg font-bold">{category}</h2><div className="space-y-2">{items.map(p=><article key={p.id} className="card flex items-center gap-3"><input type="checkbox" className="h-6 w-6 accent-emerald-700" aria-label={`Marcar ${p.name} como comprado`} checked={p.bought} onChange={()=>updateList(l=>({...l,products:l.products.map(x=>x.id===p.id?{...x,bought:!x.bought}:x)}))}/><div className="min-w-0 flex-1"><p className={`font-semibold break-words ${p.bought?'text-slate-400 line-through':''}`}>{p.name}</p><p className="text-sm text-slate-600">{p.quantity} {p.unit} × {formatMoney(p.priceCents)}</p><p className="font-bold text-emerald-800">{formatMoney(subtotal(p))}</p></div><button className="iconbtn" aria-label={`Editar ${p.name}`} onClick={()=>{setEditing(p);setFormOpen(true);window.scrollTo({top:0,behavior:'smooth'})}}><Pencil size={19}/></button><button className="iconbtn danger" aria-label={`Excluir ${p.name}`} onClick={()=>{if(confirm(`Excluir ${p.name}?`))updateList(l=>({...l,products:l.products.filter(x=>x.id!==p.id)}))}}><Trash2 size={19}/></button></article>)}</div></section>:null})}{bought>0&&<button className="secondary w-full" onClick={()=>{if(confirm('Remover todos os produtos marcados como comprados?'))updateList(l=>({...l,products:l.products.filter(p=>!p.bought)}))}}>Limpar produtos comprados</button>}<p className="mt-6 text-center text-xs text-slate-500">{user?'Suas listas são sincronizadas com sua conta Google.':'Entre com Google para sincronizar suas listas entre aparelhos.'}</p><UpdateNotice/></div>}
+import { useMemo, useState } from 'react';
+import { Plus, Search, Trash2 } from 'lucide-react';
+import { useShopping } from '../hooks/useShopping';
+import { ProductForm } from '../components/ProductForm';
+import { UpdateNotice } from '../components/UpdateNotice';
+import { AppHeader } from '../components/AppHeader';
+import { ProductCard } from '../components/ProductCard';
+import { categories, type Product, type ShoppingList } from '../types';
+import { formatMoney, total } from '../utils/money';
+
+export default function App() {
+  const { store, setStore, saveError, user, cloudStatus, signIn, signOutCloud } = useShopping();
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [filter, setFilter] = useState<'todos' | 'pendentes' | 'comprados'>('todos');
+  const [query, setQuery] = useState('');
+  const active = store.lists.find(list => list.id === store.activeId) ?? store.lists[0];
+  const bought = active.products.filter(product => product.bought).length;
+  const sum = total(active.products);
+  const visible = useMemo(() =>
+    active.products.filter(product =>
+      (filter === 'todos' || (filter === 'comprados' ? product.bought : !product.bought)) &&
+      product.name.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))
+    ), [active, filter, query]);
+
+  function updateList(update: (list: ShoppingList) => ShoppingList) {
+    setStore(previous => ({
+      ...previous,
+      lists: previous.lists.map(list => list.id === previous.activeId ? update(list) : list)
+    }));
+  }
+
+  function save(product: Product) {
+    updateList(list => ({
+      ...list,
+      products: list.products.some(item => item.id === product.id)
+        ? list.products.map(item => item.id === product.id ? product : item)
+        : [...list.products, product]
+    }));
+    setFormOpen(false);
+    setEditing(null);
+  }
+
+  function addList() {
+    const name = prompt('Nome da nova lista:')?.trim();
+    if (!name) return;
+    const id = crypto.randomUUID();
+    setStore(previous => ({
+      ...previous,
+      activeId: id,
+      lists: [...previous.lists, { id, name: name.slice(0, 80), products: [] }]
+    }));
+  }
+
+  function renameList() {
+    const name = prompt('Novo nome da lista:', active.name)?.trim();
+    if (name) updateList(list => ({ ...list, name: name.slice(0, 80) }));
+  }
+
+  function removeList() {
+    if (store.lists.length === 1) {
+      alert('Mantenha pelo menos uma lista.');
+      return;
+    }
+    if (confirm(`Excluir a lista "${active.name}" e seus produtos?`)) {
+      setStore(previous => ({
+        ...previous,
+        activeId: previous.lists.find(list => list.id !== previous.activeId)!.id,
+        lists: previous.lists.filter(list => list.id !== previous.activeId)
+      }));
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <AppHeader />
+
+      <section className="card account-card" aria-label="Conta e sincronizacao">
+        <div>
+          <p className="account-title">Conta e sincronização</p>
+          <p className="account-status">{user ? `${user.email ?? 'Conta Google'} - ${cloudStatus}` : `Dados locais - ${cloudStatus}`}</p>
+        </div>
+        {user
+          ? <button className="secondary" onClick={() => void signOutCloud()}>Sair</button>
+          : <button className="secondary account-button" onClick={() => void signIn().catch(error => alert(error instanceof Error ? error.message : 'Não foi possível entrar'))}>Entrar com Google</button>}
+      </section>
+
+      {saveError && <p className="save-error" role="alert">Não foi possível salvar os dados neste dispositivo.</p>}
+
+      <section className="card list-card">
+        <label className="field list-select">Lista atual
+          <select value={active.id} onChange={event => setStore(previous => ({ ...previous, activeId: event.target.value }))}>
+            {store.lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
+          </select>
+        </label>
+        <div className="list-actions">
+          <button className="secondary" onClick={addList}>+ Lista</button>
+          <button className="secondary" onClick={renameList}>Renomear</button>
+          <button className="secondary danger" onClick={removeList} aria-label="Excluir lista"><Trash2 size={18} /></button>
+        </div>
+      </section>
+
+      <section className="summary-card">
+        <div>
+          <p>Total previsto</p>
+          <strong>{formatMoney(sum)}</strong>
+        </div>
+        <div className="summary-counts">
+          <span><b>{bought}</b> comprados</span>
+          <span><b>{active.products.length - bought}</b> pendentes</span>
+        </div>
+        <div className="progress-track" aria-label="Progresso da compra">
+          <div style={{ width: `${active.products.length ? 100 * bought / active.products.length : 0}%` }} />
+        </div>
+      </section>
+
+      {formOpen
+        ? <ProductForm initial={editing ?? undefined} onSave={save} onCancel={() => { setFormOpen(false); setEditing(null); }} />
+        : <button className="heart-primary add-button" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus size={22} /> Adicionar produto</button>}
+
+      <section className="card search-card">
+        <label className="search-box">
+          <Search size={20} />
+          <input placeholder="Pesquisar produto" aria-label="Pesquisar produto" value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        <div className="filter-row">
+          {(['todos', 'pendentes', 'comprados'] as const).map(item =>
+            <button key={item} className={filter === item ? 'filter-active' : 'filter-button'} onClick={() => setFilter(item)}>
+              {item[0].toUpperCase() + item.slice(1)}
+            </button>)}
+        </div>
+      </section>
+
+      {visible.length === 0
+        ? <div className="card empty-state">Nenhum produto encontrado. Que tal adicionar um?</div>
+        : categories.map(category => {
+          const items = visible.filter(product => product.category === category);
+          if (!items.length) return null;
+          return (
+            <section className="category-section" key={category}>
+              <h2>{category}</h2>
+              <div className="product-grid">
+                {items.map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onToggle={() => updateList(list => ({ ...list, products: list.products.map(item => item.id === product.id ? { ...item, bought: !item.bought } : item) }))}
+                    onEdit={() => { setEditing(product); setFormOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    onRemove={() => { if (confirm(`Excluir ${product.name}?`)) updateList(list => ({ ...list, products: list.products.filter(item => item.id !== product.id) })); }}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+
+      {bought > 0 &&
+        <button className="secondary clear-button" onClick={() => { if (confirm('Remover todos os produtos marcados como comprados?')) updateList(list => ({ ...list, products: list.products.filter(product => !product.bought) })); }}>
+          Limpar produtos comprados
+        </button>}
+
+      <p className="footer-note">{user ? 'Suas listas são sincronizadas com sua conta Google.' : 'Entre com Google para sincronizar suas listas entre aparelhos.'}</p>
+      <UpdateNotice />
+    </main>
+  );
+}

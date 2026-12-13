@@ -49,6 +49,6 @@ npm run android:apk
 - Os dados ficam apenas no navegador/dispositivo. Limpar dados do navegador pode apagá-los.
 - Sem o projeto Supabase configurado, os dados ficam apenas no navegador/dispositivo.
 - Com o Supabase configurado, o Google permite sincronizar as listas entre web e Android.
-- O ícone SVG é provisório. Para maior compatibilidade com instaladores Android, exportar versões PNG 192x192 e 512x512 e adicioná-las ao manifesto.
-- O visual é provisório até a Olivia escolher cores, ícone, fundo e botões.
+- A imagem oficial `icone.png` foi usada como mascote, ícone PWA, launcher Android e splash Android.
+- Produtos podem receber uma foto opcional, comprimida localmente antes do armazenamento.
 - O preço informado é por unidade selecionada; valores são armazenados em centavos e subtotais com quantidade fracionária são arredondados ao centavo.
