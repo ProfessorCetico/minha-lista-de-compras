@@ -1,19 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import { useShopping } from '../hooks/useShopping';
-import { ProductForm } from '../components/ProductForm';
 import { AppHeader } from '../components/AppHeader';
 import { ProductCard } from '../components/ProductCard';
 import { NearbyMarkets } from '../components/NearbyMarkets';
 import { PrelistCard } from '../components/PrelistCard';
 import { ProfileInterview } from '../components/ProfileInterview';
-import { LocalMarketplace } from '../components/LocalMarketplace';
-import { ConsumerInsights } from '../components/ConsumerInsights';
 import { categories, type ConsumptionRecord, type FamilyProfile, type PrelistItem, type Product, type ShoppingList } from '../types';
 import { formatMoney, total } from '../utils/money';
 import { BRAND_NAME, BRAND_PROMOTION } from '../config/branding';
 import { LICENSE_MODE, LICENSE_NOTICE } from '../config/license';
 import { buildPrelist, isPrelistDue } from '../utils/prelist';
+
+const LocalMarketplace=lazy(()=>import('../components/LocalMarketplace').then(module=>({default:module.LocalMarketplace})));
+const ConsumerInsights=lazy(()=>import('../components/ConsumerInsights').then(module=>({default:module.ConsumerInsights})));
+const ProductForm=lazy(()=>import('../components/ProductForm').then(module=>({default:module.ProductForm})));
 
 export default function App() {
   const { store, setStore, saveError } = useShopping();
@@ -148,7 +149,9 @@ export default function App() {
       <AppHeader />
 
       {saveError && <p className="save-error" role="alert">Não foi possível salvar os dados neste dispositivo.</p>}
-      <LocalMarketplace store={store} setStore={setStore} products={active.products} />
+      <Suspense fallback={<p className="muted-text">Carregando perfis...</p>}>
+        <LocalMarketplace store={store} setStore={setStore} products={active.products} />
+      </Suspense>
 
       {store.role!=='merchant'&&<>
         {showInterview && <ProfileInterview onSave={saveProfile} onSkip={skipInterview} />}
@@ -212,7 +215,7 @@ export default function App() {
         </section>
 
         {formOpen
-          ? <ProductForm initial={editing ?? undefined} onSave={save} onCancel={() => { setFormOpen(false); setEditing(null); }} />
+          ? <Suspense fallback={<p className="muted-text">Carregando formulário...</p>}><ProductForm initial={editing ?? undefined} onSave={save} onCancel={() => { setFormOpen(false); setEditing(null); }} /></Suspense>
           : <button className="heart-primary add-button" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus size={22} /> Adicionar produto</button>}
 
         <section className="card search-card">
@@ -253,7 +256,9 @@ export default function App() {
           );
         })}
 
-        <ConsumerInsights store={store} products={active.products}/>
+        <Suspense fallback={<p className="muted-text">Carregando histórico de consumo...</p>}>
+          <ConsumerInsights store={store} products={active.products}/>
+        </Suspense>
 
         {bought > 0 &&
           <button className="secondary clear-button" onClick={() => { if (confirm('Remover todos os produtos marcados como comprados?')) updateList(list => ({ ...list, products: list.products.filter(product => !product.bought) })); }}>
