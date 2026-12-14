@@ -7,7 +7,9 @@ import { ProductCard } from '../components/ProductCard';
 import { NearbyMarkets } from '../components/NearbyMarkets';
 import { PrelistCard } from '../components/PrelistCard';
 import { ProfileInterview } from '../components/ProfileInterview';
-import { categories, type FamilyProfile, type PrelistItem, type Product, type ShoppingList } from '../types';
+import { LocalMarketplace } from '../components/LocalMarketplace';
+import { ConsumerInsights } from '../components/ConsumerInsights';
+import { categories, type ConsumptionRecord, type FamilyProfile, type PrelistItem, type Product, type ShoppingList } from '../types';
 import { formatMoney, total } from '../utils/money';
 import { BRAND_NAME, BRAND_PROMOTION } from '../config/branding';
 import { LICENSE_MODE, LICENSE_NOTICE } from '../config/license';
@@ -56,6 +58,18 @@ export default function App() {
     }));
     setFormOpen(false);
     setEditing(null);
+  }
+
+  function recordConsumption(product:Product,quantity:number,daysUntilRepeat:number){
+    const record:ConsumptionRecord={
+      id:crypto.randomUUID(),
+      productName:product.name,
+      quantity,
+      unit:product.unit,
+      consumedAt:new Date().toISOString(),
+      daysUntilRepeat
+    };
+    setStore(previous=>({...previous,consumptionHistory:[record,...(previous.consumptionHistory??[])]}));
   }
 
   function addList() {
@@ -133,42 +147,44 @@ export default function App() {
     <main className="app-shell">
       <AppHeader />
 
-      {showInterview && <ProfileInterview onSave={saveProfile} onSkip={skipInterview} />}
-
-      {!store.profile && !showInterview && (
-        <section className="profile-reminder" role="status">
-          <div>
-            <strong>Personalize sua pré-lista</strong>
-            <p>Responda a entrevista rápida quando quiser para receber sugestões da sua família.</p>
-          </div>
-          <button className="secondary" type="button" onClick={() => setShowInterview(true)}>Responder</button>
-        </section>
-      )}
-
-      <section className="card account-card" aria-label="Armazenamento local">
-        <div>
-          <p className="account-title">Dados deste aparelho</p>
-          <p className="account-status">Histórico salvo localmente no Android</p>
-          <p className="license-status" data-license-mode={LICENSE_MODE}>{LICENSE_NOTICE}</p>
-        </div>
-      </section>
-
       {saveError && <p className="save-error" role="alert">Não foi possível salvar os dados neste dispositivo.</p>}
+      <LocalMarketplace store={store} setStore={setStore} products={active.products} />
 
-      <NearbyMarkets />
+      {store.role!=='merchant'&&<>
+        {showInterview && <ProfileInterview onSave={saveProfile} onSkip={skipInterview} />}
 
-      {store.prelist && store.prelist.length > 0 && (
-        <PrelistCard
-          items={store.prelist}
-          updatedAt={store.prelistUpdatedAt}
-          onAdd={addSuggestedItem}
-          onRefresh={refreshPrelist}
-          onEditProfile={() => setShowInterview(true)}
-          addedIds={addedSuggestionIds}
-        />
-      )}
+        {!store.profile && !showInterview && (
+          <section className="profile-reminder" role="status">
+            <div>
+              <strong>Personalize sua pré-lista</strong>
+              <p>Responda a entrevista rápida quando quiser para receber sugestões da sua família.</p>
+            </div>
+            <button className="secondary" type="button" onClick={() => setShowInterview(true)}>Responder</button>
+          </section>
+        )}
 
-      <section className="card list-card">
+        <section className="card account-card" aria-label="Armazenamento local">
+          <div>
+            <p className="account-title">Dados deste aparelho</p>
+            <p className="account-status">Histórico salvo localmente no Android</p>
+            <p className="license-status" data-license-mode={LICENSE_MODE}>{LICENSE_NOTICE}</p>
+          </div>
+        </section>
+
+        <NearbyMarkets />
+
+        {store.prelist && store.prelist.length > 0 && (
+          <PrelistCard
+            items={store.prelist}
+            updatedAt={store.prelistUpdatedAt}
+            onAdd={addSuggestedItem}
+            onRefresh={refreshPrelist}
+            onEditProfile={() => setShowInterview(true)}
+            addedIds={addedSuggestionIds}
+          />
+        )}
+
+        <section className="card list-card">
         <label className="field list-select">Lista atual
           <select value={active.id} onChange={event => setStore(previous => ({ ...previous, activeId: event.target.value }))}>
             {store.lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
@@ -179,9 +195,9 @@ export default function App() {
           <button className="secondary" onClick={renameList}>Renomear</button>
           <button className="secondary danger" onClick={removeList} aria-label="Excluir lista"><Trash2 size={18} /></button>
         </div>
-      </section>
+        </section>
 
-      <section className="summary-card">
+        <section className="summary-card">
         <div>
           <p>Total previsto</p>
           <strong>{formatMoney(sum)}</strong>
@@ -193,13 +209,13 @@ export default function App() {
         <div className="progress-track" aria-label="Progresso da compra">
           <div style={{ width: `${active.products.length ? 100 * bought / active.products.length : 0}%` }} />
         </div>
-      </section>
+        </section>
 
-      {formOpen
-        ? <ProductForm initial={editing ?? undefined} onSave={save} onCancel={() => { setFormOpen(false); setEditing(null); }} />
-        : <button className="heart-primary add-button" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus size={22} /> Adicionar produto</button>}
+        {formOpen
+          ? <ProductForm initial={editing ?? undefined} onSave={save} onCancel={() => { setFormOpen(false); setEditing(null); }} />
+          : <button className="heart-primary add-button" onClick={() => { setEditing(null); setFormOpen(true); }}><Plus size={22} /> Adicionar produto</button>}
 
-      <section className="card search-card">
+        <section className="card search-card">
         <label className="search-box">
           <Search size={20} />
           <input placeholder="Pesquisar produto" aria-label="Pesquisar produto" value={query} onChange={event => setQuery(event.target.value)} />
@@ -210,7 +226,7 @@ export default function App() {
               {item[0].toUpperCase() + item.slice(1)}
             </button>)}
         </div>
-      </section>
+        </section>
 
       {visible.length === 0
         ? <div className="card empty-state">Nenhum produto encontrado. Que tal adicionar um?</div>
@@ -226,6 +242,8 @@ export default function App() {
                     key={product.id}
                     product={product}
                     onToggle={() => updateList(list => ({ ...list, products: list.products.map(item => item.id === product.id ? { ...item, bought: !item.bought } : item) }))}
+                    onConsumed={(quantity,days)=>recordConsumption(product,quantity,days)}
+                    onToggleWatch={()=>updateList(list=>({...list,products:list.products.map(item=>item.id===product.id?{...item,watchingPrice:!item.watchingPrice}:item)}))}
                     onEdit={() => { setEditing(product); setFormOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                     onRemove={() => { if (confirm(`Excluir ${product.name}?`)) updateList(list => ({ ...list, products: list.products.filter(item => item.id !== product.id) })); }}
                   />
@@ -235,17 +253,20 @@ export default function App() {
           );
         })}
 
-      {bought > 0 &&
-        <button className="secondary clear-button" onClick={() => { if (confirm('Remover todos os produtos marcados como comprados?')) updateList(list => ({ ...list, products: list.products.filter(product => !product.bought) })); }}>
-          Limpar produtos comprados
-        </button>}
+        <ConsumerInsights store={store} products={active.products}/>
 
-      <details className="about-card">
-        <summary>Conheça o {BRAND_NAME}</summary>
-        <p>{BRAND_PROMOTION}</p>
-      </details>
+        {bought > 0 &&
+          <button className="secondary clear-button" onClick={() => { if (confirm('Remover todos os produtos marcados como comprados?')) updateList(list => ({ ...list, products: list.products.filter(product => !product.bought) })); }}>
+            Limpar produtos comprados
+          </button>}
 
-      <p className="footer-note">Suas listas ficam salvas somente neste aparelho.</p>
+        <details className="about-card">
+          <summary>Conheça o {BRAND_NAME}</summary>
+          <p>{BRAND_PROMOTION}</p>
+        </details>
+
+        <p className="footer-note">Suas listas ficam salvas somente neste aparelho.</p>
+      </>}
     </main>
   );
 }

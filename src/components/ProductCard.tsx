@@ -1,16 +1,37 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { useState,type FormEvent } from 'react';
+import { Bell, Pencil, Trash2 } from 'lucide-react';
 import type { Product } from '../types';
 import { formatMoney, subtotal } from '../utils/money';
 
-export function ProductCard({ product, onToggle, onEdit, onRemove }: {
+export function ProductCard({ product, onToggle, onEdit, onRemove, onConsumed, onToggleWatch }: {
   product: Product;
   onToggle: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  onConsumed: (quantity:number,daysUntilRepeat:number) => void;
+  onToggleWatch: () => void;
 }) {
+  const [consumptionFormOpen,setConsumptionFormOpen]=useState(false);
+  const [consumedQuantity,setConsumedQuantity]=useState(String(product.quantity));
+  const [daysUntilRepeat,setDaysUntilRepeat]=useState('7');
+  const [consumptionError,setConsumptionError]=useState('');
   const lowestOption = product.priceOptions?.reduce((lowest, option) =>
     option.priceCents < lowest.priceCents ? option : lowest
   );
+
+  function submitConsumption(event:FormEvent){
+    event.preventDefault();
+    const quantity=Number(consumedQuantity.replace(',','.'));
+    const days=Number(daysUntilRepeat);
+    if(!Number.isFinite(quantity)||quantity<=0||!Number.isInteger(days)||days<1||days>365){
+      setConsumptionError('Informe uma quantidade e um intervalo entre 1 e 365 dias.');
+      return;
+    }
+    onConsumed(quantity,days);
+    setConsumptionFormOpen(false);
+    setConsumptionError('');
+  }
+
   return (
     <article className={`product-card ${product.bought ? 'product-bought' : ''}`}>
       <button
@@ -33,9 +54,29 @@ export function ProductCard({ product, onToggle, onEdit, onRemove }: {
         <p className="product-subtotal">{formatMoney(subtotal(product))}</p>
       </div>
       <div className="product-actions">
+        <button
+          type="button"
+          className={`iconbtn ${product.watchingPrice?'watch-active':''}`}
+          aria-label={product.watchingPrice?`Parar de acompanhar ${product.name}`:`Acompanhar preço de ${product.name}`}
+          aria-pressed={product.watchingPrice??false}
+          onClick={onToggleWatch}
+        ><Bell size={18}/></button>
         <button className="iconbtn" aria-label={`Editar ${product.name}`} onClick={onEdit}><Pencil size={18} /></button>
         <button className="iconbtn danger" aria-label={`Excluir ${product.name}`} onClick={onRemove}><Trash2 size={18} /></button>
       </div>
+      <button className="secondary consumption-toggle" type="button" onClick={()=>setConsumptionFormOpen(open=>!open)}>
+        {consumptionFormOpen?'Fechar':'Registrar consumo'}
+      </button>
+      {consumptionFormOpen&&<form className="consumption-form" onSubmit={submitConsumption}>
+        <label className="field">Quantidade consumida
+          <input value={consumedQuantity} inputMode="decimal" onChange={event=>setConsumedQuantity(event.target.value)} required/>
+        </label>
+        <label className="field">Repor em (dias)
+          <input type="number" min="1" max="365" value={daysUntilRepeat} onChange={event=>setDaysUntilRepeat(event.target.value)} required/>
+        </label>
+        {consumptionError&&<p role="alert" className="consumption-error">{consumptionError}</p>}
+        <button className="heart-primary" type="submit">Salvar consumo</button>
+      </form>}
       <Paw className="card-paw" />
     </article>
   );

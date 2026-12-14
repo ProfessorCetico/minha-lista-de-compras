@@ -37,6 +37,36 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .account-title { margin:0; font-weight:800; }
 .account-status { margin:3px 0 0; color:var(--muted); font-size:12px; }
 .license-status { margin:5px 0 0; color:var(--lilac-dark); font-size:11px; font-weight:800; }
+.role-card { margin-bottom:12px; }
+.role-select { max-width:360px; }
+.local-only-note { margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+.save-status { margin:0 0 12px; border-radius:12px; background:#ECFDF5; color:#047857; padding:10px 12px; font-size:13px; font-weight:750; }
+.marketplace-card, .missing-product-card, .insights-card { margin-bottom:16px; }
+.marketplace-card h2, .missing-product-card h2, .insights-card h2 { margin:0; font-size:20px; }
+.marketplace-card h3, .insights-card h3 { margin:18px 0 8px; color:var(--lilac-dark); font-size:15px; }
+.merchant-form { display:grid; gap:12px; margin-top:14px; }
+.check-label { display:flex; align-items:flex-start; gap:9px; color:#4B4561; font-size:13px; font-weight:750; line-height:1.4; }
+.check-label input { width:18px; height:18px; flex:none; accent-color:var(--lilac-dark); }
+.promotion-alerts { display:flex; align-items:flex-start; gap:10px; margin-top:14px; border:1px solid #FCD34D; border-radius:14px; background:#FFFBEB; padding:12px; color:#78350F; }
+.promotion-alerts svg { flex:none; }
+.promotion-alerts p { margin:5px 0 0; font-size:13px; }
+.alert-setting { margin-top:16px; }
+.consumption-chart { display:grid; gap:10px; margin:12px 0 18px; }
+.chart-row { display:grid; grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) auto; align-items:center; gap:10px; font-size:12px; }
+.chart-row span { overflow-wrap:anywhere; }
+.chart-row strong { min-width:30px; text-align:right; }
+.chart-track { height:13px; overflow:hidden; border-radius:999px; background:#F0EBFC; }
+.chart-track div { height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--lilac),var(--blue)); }
+.reminder-list, .consumption-history { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.reminder-list li, .consumption-history li { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--lilac-border); border-radius:12px; background:#FCFBFF; padding:10px 12px; }
+.reminder-list li > div { min-width:0; }
+.reminder-list span { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.reminder-list li > strong { flex:none; color:var(--lilac-dark); font-size:12px; text-align:right; }
+.reminder-list .reminder-due { border-color:#FCA5A5; background:#FFF7F7; }
+.reminder-list .reminder-due > strong { color:#B42318; }
+.consumption-history { margin-bottom:14px; }
+.consumption-history li { font-size:13px; }
+.consumption-history time { flex:none; color:var(--muted); font-size:12px; }
 .account-button { white-space:nowrap; }
 .account-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
 .account-hint { margin:-4px 2px 12px; color:var(--muted); font-size:12px; }
@@ -127,6 +157,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .product-comparison { margin:2px 0; color:#047857; font-size:11px; font-weight:800; }
 .product-subtotal { margin:0; color:var(--lilac-dark); font-size:16px; font-weight:900; }
 .product-actions { display:flex; flex-direction:column; gap:7px; }
+.watch-active { background:#DCFCE7; color:#047857; }
+.consumption-toggle, .consumption-form { grid-column:1 / -1; }
+.consumption-toggle { justify-self:start; min-height:38px; padding:8px 12px; }
+.consumption-form { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:8px; border-top:1px solid var(--lilac-border); padding-top:10px; }
+.consumption-form .field { font-size:12px; }
+.consumption-form .field input { padding:8px; }
+.consumption-form .heart-primary { min-height:40px; padding:8px 12px; font-size:12px; }
+.consumption-error { grid-column:1 / -1; margin:0; color:#B42318; font-size:12px; }
 .card-paw { position:absolute; right:8px; bottom:-10px; width:30px; height:30px; color:rgba(167,139,250,.12); pointer-events:none; }
 .clear-button { width:100%; }
 .about-card { margin-top:18px; border:1px solid var(--lilac-border); border-left:4px solid var(--lilac); border-radius:16px; background:rgba(252,231,243,.58); padding:12px 15px; }
@@ -152,6 +190,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .profile-reminder { align-items:flex-start; flex-direction:column; }
   .profile-reminder button { width:100%; }
   .price-option-row { grid-template-columns:1fr; }
+  .consumption-form { grid-template-columns:1fr 1fr; }
+  .consumption-form .heart-primary { grid-column:1 / -1; }
   .market-list li, .prelist-grid li { align-items:flex-start; flex-direction:column; }
   .prelist-grid li button { width:100%; }
   .list-card { align-items:stretch; flex-direction:column; }

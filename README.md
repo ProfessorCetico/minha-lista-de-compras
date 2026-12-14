@@ -46,3 +46,10 @@ npm run android:apk
 - O perfil da família pode ser informado em uma entrevista opcional. A pré-lista é recalculada semanalmente a partir desse perfil e pode ser atualizada manualmente.
 - A busca de mercados usa a localização do aparelho somente após autorização e consulta dados públicos do OpenStreetMap; a localização não é enviada ao servidor do MiauList.
 - Cada produto pode comparar até três combinações de marca e mercado. Quando houver opções preenchidas, o menor preço é usado no total previsto.
+
+## Protótipos locais de consumidor e lojista
+
+- O seletor de perfil alterna entre consumidor e supermercadista neste aparelho.
+- O perfil de lojista registra preços e promoções locais; o perfil de consumidor visualiza esse cadastro ao alternar de perfil no mesmo aparelho.
+- O consumidor pode acompanhar produtos, habilitar alertas dentro do app, registrar quantidades consumidas e intervalos estimados de reposição, consultar um gráfico dos últimos 30 dias e sugerir produtos em falta.
+- As sugestões aparecem no painel de lojista somente neste aparelho. Não há contas, sincronização entre aparelhos, notificações push nem envio dos dados a mercados.
