@@ -8,6 +8,9 @@ export function ProductCard({ product, onToggle, onEdit, onRemove }: {
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const lowestOption = product.priceOptions?.reduce((lowest, option) =>
+    option.priceCents < lowest.priceCents ? option : lowest
+  );
   return (
     <article className={`product-card ${product.bought ? 'product-bought' : ''}`}>
       <button
@@ -26,6 +29,7 @@ export function ProductCard({ product, onToggle, onEdit, onRemove }: {
         <span className="product-category">{product.category}</span>
         <p className={`product-name ${product.bought ? 'bought-name' : ''}`}>{product.name}</p>
         <p className="product-detail">{product.quantity} {product.unit} × {formatMoney(product.priceCents)}</p>
+        {lowestOption && <p className="product-comparison">Melhor: {lowestOption.brand} · {lowestOption.store} · {formatMoney(lowestOption.priceCents)}</p>}
         <p className="product-subtotal">{formatMoney(subtotal(product))}</p>
       </div>
       <div className="product-actions">

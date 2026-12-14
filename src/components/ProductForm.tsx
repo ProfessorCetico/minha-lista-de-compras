@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { categories, units, type Category, type Product, type Unit } from '../types';
+import { categories, units, type Category, type PriceOption, type Product, type Unit } from '../types';
 import { parseMoney } from '../utils/money';
 import { compressProductPhoto } from '../utils/photo';
 
@@ -14,6 +14,14 @@ export function ProductForm({ initial, onSave, onCancel }: {
   const [price, setPrice] = useState(initial ? (initial.priceCents / 100).toFixed(2).replace('.', ',') : '0,00');
   const [category, setCategory] = useState<Category>(initial?.category ?? 'Mercearia');
   const [photo, setPhoto] = useState(initial?.photo);
+  const [priceOptions, setPriceOptions] = useState(() => Array.from({ length: 3 }, (_, index) => {
+    const option = initial?.priceOptions?.[index];
+    return {
+      brand: option?.brand ?? '',
+      store: option?.store ?? '',
+      price: option ? (option.priceCents / 100).toFixed(2).replace('.', ',') : ''
+    };
+  }));
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
 
@@ -40,15 +48,29 @@ export function ProductForm({ initial, onSave, onCancel }: {
       setError('Confira nome, quantidade e preco. Use virgula para centavos.');
       return;
     }
+    const filledOptions = priceOptions.filter(option => option.brand.trim() || option.store.trim() || option.price.trim());
+    const invalidOption = filledOptions.some(option => !option.brand.trim() || !option.store.trim() || parseMoney(option.price) === null);
+    if (invalidOption) {
+      setError('Complete marca, mercado e preco em cada comparacao.');
+      return;
+    }
+    const options: PriceOption[] = filledOptions.map(option => ({
+      id: crypto.randomUUID(),
+      brand: option.brand.trim(),
+      store: option.store.trim(),
+      priceCents: parseMoney(option.price)!
+    }));
+    const lowestPrice = options.length ? Math.min(...options.map(option => option.priceCents)) : cents;
     onSave({
       id: initial?.id ?? crypto.randomUUID(),
       name: name.trim(),
       quantity: parsedQuantity,
       unit,
-      priceCents: cents,
+      priceCents: lowestPrice,
       category,
       bought: initial?.bought ?? false,
-      photo
+      photo,
+      priceOptions: options.length ? options : undefined
     });
   }
 
@@ -81,6 +103,17 @@ export function ProductForm({ initial, onSave, onCancel }: {
       <label className="field">Preco unitario (R$)
         <input inputMode="decimal" value={price} onChange={event => setPrice(event.target.value)} placeholder="0,00" required />
       </label>
+      <fieldset className="price-options">
+        <legend>Comparar marca e mercado</legend>
+        <p>Preencha até três opções quando possível. O menor preço será usado no total.</p>
+        {priceOptions.map((option, index) => (
+          <div className="price-option-row" key={index}>
+            <label className="field">Marca<input value={option.brand} maxLength={60} placeholder={`Opção ${index + 1}`} onChange={event => setPriceOptions(previous => previous.map((item, itemIndex) => itemIndex === index ? { ...item, brand: event.target.value } : item))} /></label>
+            <label className="field">Mercado<input value={option.store} maxLength={60} placeholder="Nome do mercado" onChange={event => setPriceOptions(previous => previous.map((item, itemIndex) => itemIndex === index ? { ...item, store: event.target.value } : item))} /></label>
+            <label className="field">Preço (R$)<input inputMode="decimal" value={option.price} placeholder="0,00" onChange={event => setPriceOptions(previous => previous.map((item, itemIndex) => itemIndex === index ? { ...item, price: event.target.value } : item))} /></label>
+          </div>
+        ))}
+      </fieldset>
       <label className="field">Categoria
         <select value={category} onChange={event => setCategory(event.target.value as Category)}>{categories.map(item => <option key={item}>{item}</option>)}</select>
       </label>

@@ -1,33 +1,44 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
-import { Capacitor } from '@capacitor/core';
-import { QRCodeSVG } from 'qrcode.react';
 import { useShopping } from '../hooks/useShopping';
 import { ProductForm } from '../components/ProductForm';
-import { UpdateNotice } from '../components/UpdateNotice';
 import { AppHeader } from '../components/AppHeader';
 import { ProductCard } from '../components/ProductCard';
-import { categories, type Product, type ShoppingList } from '../types';
+import { NearbyMarkets } from '../components/NearbyMarkets';
+import { PrelistCard } from '../components/PrelistCard';
+import { ProfileInterview } from '../components/ProfileInterview';
+import { categories, type FamilyProfile, type PrelistItem, type Product, type ShoppingList } from '../types';
 import { formatMoney, total } from '../utils/money';
 import { BRAND_NAME, BRAND_PROMOTION } from '../config/branding';
 import { LICENSE_MODE, LICENSE_NOTICE } from '../config/license';
+import { buildPrelist, isPrelistDue } from '../utils/prelist';
 
 export default function App() {
-  const { store, setStore, saveError, account, cloudStatus, syncError, googleDriveConfigured, signIn, signOutCloud, syncNow } = useShopping();
+  const { store, setStore, saveError } = useShopping();
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [filter, setFilter] = useState<'todos' | 'pendentes' | 'comprados'>('todos');
   const [query, setQuery] = useState('');
+  const [showInterview, setShowInterview] = useState(!store.profile && !store.profilePromptDismissedAt);
+  const [addedSuggestionIds, setAddedSuggestionIds] = useState<Set<string>>(new Set());
   const active = store.lists.find(list => list.id === store.activeId) ?? store.lists[0];
   const bought = active.products.filter(product => product.bought).length;
   const sum = total(active.products);
-  const siteUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
-  const canSyncGoogle = googleDriveConfigured && !Capacitor.isNativePlatform();
   const visible = useMemo(() =>
     active.products.filter(product =>
       (filter === 'todos' || (filter === 'comprados' ? product.bought : !product.bought)) &&
       product.name.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))
     ), [active, filter, query]);
+
+  useEffect(() => {
+    if (isPrelistDue(store.prelistUpdatedAt)) {
+      setStore(previous => ({
+        ...previous,
+        prelist: buildPrelist(previous.profile),
+        prelistUpdatedAt: new Date().toISOString()
+      }));
+    }
+  }, [store.prelistUpdatedAt, setStore]);
 
   function updateList(update: (list: ShoppingList) => ShoppingList) {
     setStore(previous => ({
@@ -63,6 +74,47 @@ export default function App() {
     if (name) updateList(list => ({ ...list, name: name.slice(0, 80) }));
   }
 
+  function saveProfile(profile: FamilyProfile) {
+    setStore(previous => ({
+      ...previous,
+      profile,
+      profilePromptDismissedAt: undefined,
+      prelist: buildPrelist(profile),
+      prelistUpdatedAt: new Date().toISOString()
+    }));
+    setShowInterview(false);
+  }
+
+  function skipInterview() {
+    setStore(previous => ({ ...previous, profilePromptDismissedAt: new Date().toISOString() }));
+    setShowInterview(false);
+  }
+
+  function refreshPrelist() {
+    setStore(previous => ({
+      ...previous,
+      prelist: buildPrelist(previous.profile),
+      prelistUpdatedAt: new Date().toISOString()
+    }));
+    setAddedSuggestionIds(new Set());
+  }
+
+  function addSuggestedItem(item: PrelistItem) {
+    updateList(list => ({
+      ...list,
+      products: [...list.products, {
+        id: crypto.randomUUID(),
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        priceCents: 0,
+        category: item.category,
+        bought: false
+      }]
+    }));
+    setAddedSuggestionIds(previous => new Set(previous).add(item.id));
+  }
+
   function removeList() {
     if (store.lists.length === 1) {
       alert('Mantenha pelo menos uma lista.');
@@ -81,40 +133,40 @@ export default function App() {
     <main className="app-shell">
       <AppHeader />
 
-      <section className="card account-card" aria-label="Conta e sincronizacao">
+      {showInterview && <ProfileInterview onSave={saveProfile} onSkip={skipInterview} />}
+
+      {!store.profile && !showInterview && (
+        <section className="profile-reminder" role="status">
+          <div>
+            <strong>Personalize sua pré-lista</strong>
+            <p>Responda a entrevista rápida quando quiser para receber sugestões da sua família.</p>
+          </div>
+          <button className="secondary" type="button" onClick={() => setShowInterview(true)}>Responder</button>
+        </section>
+      )}
+
+      <section className="card account-card" aria-label="Armazenamento local">
         <div>
-          <p className="account-title">Dados e sincronização</p>
-          <p className="account-status">{account
-            ? `${account.email} · ${cloudStatus === 'sincronizado' ? 'sincronizado' : cloudStatus}`
-            : canSyncGoogle ? 'Histórico salvo neste aparelho; Google Drive disponível' : 'Histórico salvo neste aparelho'}</p>
+          <p className="account-title">Dados deste aparelho</p>
+          <p className="account-status">Histórico salvo localmente no Android</p>
           <p className="license-status" data-license-mode={LICENSE_MODE}>{LICENSE_NOTICE}</p>
         </div>
-        {account
-          ? <div className="account-actions">
-              <button className="secondary" disabled={cloudStatus === 'sincronizando'} onClick={() => void syncNow()}>Sincronizar agora</button>
-              <button className="secondary" onClick={signOutCloud}>Desconectar</button>
-            </div>
-          : <button className="secondary account-button" disabled={!canSyncGoogle || cloudStatus === 'conectando'}
-              title={canSyncGoogle ? 'Conectar sua conta Google Drive' : 'Configure o Google Drive e use a versão web/PWA para sincronizar'}
-              onClick={() => void signIn().catch(error => alert(error instanceof Error ? error.message : 'Não foi possível entrar'))}>
-              {cloudStatus === 'conectando' ? 'Conectando...' : 'Conectar Google'}
-            </button>}
       </section>
 
-      {syncError && <p className="save-error" role="alert">{syncError}</p>}
-      {!canSyncGoogle && <p className="account-hint">{Capacitor.isNativePlatform()
-        ? 'No APK, o histórico fica salvo localmente. Para sincronizar, abra o MiauList no Chrome ou instale a PWA pelo navegador.'
-        : 'O backup Google Drive será habilitado após configurar o OAuth do Google. O histórico local continua disponível.'}</p>}
-
-      {!Capacitor.isNativePlatform() && <details className="qr-pairing">
-        <summary>Abrir o MiauList em outro aparelho</summary>
-        <div className="qr-content">
-          <QRCodeSVG value={siteUrl} size={176} level="M" />
-          <p>Leia este QR para abrir o site. Ele contém apenas o endereço do MiauList; entre com sua conta Google no outro aparelho para acessar seu backup privado.</p>
-        </div>
-      </details>}
-
       {saveError && <p className="save-error" role="alert">Não foi possível salvar os dados neste dispositivo.</p>}
+
+      <NearbyMarkets />
+
+      {store.prelist && store.prelist.length > 0 && (
+        <PrelistCard
+          items={store.prelist}
+          updatedAt={store.prelistUpdatedAt}
+          onAdd={addSuggestedItem}
+          onRefresh={refreshPrelist}
+          onEditProfile={() => setShowInterview(true)}
+          addedIds={addedSuggestionIds}
+        />
+      )}
 
       <section className="card list-card">
         <label className="field list-select">Lista atual
@@ -193,8 +245,7 @@ export default function App() {
         <p>{BRAND_PROMOTION}</p>
       </details>
 
-      <p className="footer-note">{account ? 'Suas listas ficam neste aparelho e no espaço privado do Google Drive.' : 'Suas listas ficam salvas neste aparelho, mesmo offline.'}</p>
-      <UpdateNotice />
+      <p className="footer-note">Suas listas ficam salvas somente neste aparelho.</p>
     </main>
   );
 }
